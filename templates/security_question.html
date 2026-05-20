@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Security Verification - Home Network Monitoring System{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background: linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.65)),
+                    url('https://images.unsplash.com/photo-1558494949-ef010cbdcc31?q=80&w=1470&auto=format&fit=crop');
+        background-size: cover;
+        background-position: center;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    .login-card {
+        width: 400px;
+        background: white;
+        border-radius: 20px;
+        padding: 35px;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .logo-box {
+        text-align: center;
+        margin-bottom: 15px;
+    }
+
+    .logo-icon {
+        font-size: 60px;
+        color: #0d6efd;
+    }
+
+    .login-title {
+        text-align: center;
+        font-size: 24px;
+        font-weight: bold;
+        color: #212529;
+    }
+
+    .login-subtitle {
+        text-align: center;
+        color: gray;
+        font-size: 14px;
+        margin-bottom: 25px;
+    }
+
+    .btn-login {
+        width: 100%;
+        border-radius: 12px;
+        padding: 10px;
+        font-weight: bold;
+        font-size: 16px;
+        transition: 0.3s;
+    }
+
+    .btn-login:hover {
+        transform: scale(1.02);
+    }
+
+    .back-link {
+        text-decoration: none;
+        font-size: 13px;
+        display: block;
+        text-align: center;
+        margin-top: 15px;
+    }
+
+    .back-link:hover {
+        text-decoration: underline;
+    }
+
+    .error {
+        text-align: center;
+        color: red;
+        margin-top: 15px;
+        font-size: 14px;
+    }
+
+    .footer-text {
+        text-align: center;
+        margin-top: 20px;
+        font-size: 12px;
+        color: gray;
+    }
+
+    .question-box {
+        background: #f8f9fa;
+        border-left: 4px solid #0d6efd;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 8px;
+    }
+
+    .question-label {
+        font-size: 12px;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 5px;
+    }
+
+    .question-text {
+        font-size: 16px;
+        font-weight: 600;
+        color: #212529;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-card">
+    <!-- LOGO -->
+    <div class="logo-box">
+        <i class="bi bi-shield-lock-fill logo-icon"></i>
+    </div>
+
+    <!-- TITLE -->
+    <div class="login-title">
+        Security Verification
+    </div>
+
+    <div class="login-subtitle">
+        Verify Your Identity
+    </div>
+
+    <!-- QUESTION BOX -->
+    <div class="question-box">
+        <div class="question-label">Security Question</div>
+        <div class="question-text">{{ question }}</div>
+    </div>
+
+    <!-- FORM -->
+    <form method="POST" action="/security_question">
+        <!-- CSRF Token -->
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- ANSWER -->
+        <div class="mb-3">
+            <label class="form-label">Your Answer</label>
+            <input type="text"
+                   class="form-control"
+                   name="answer"
+                   placeholder="Enter your answer"
+                   required>
+        </div>
+
+        <!-- BUTTON -->
+        <button type="submit" class="btn btn-primary btn-login" id="submitBtn">
+            <i class="bi bi-check-circle"></i> Verify
+        </button>
+    </form>
+
+    <!-- BACK TO LOGIN -->
+    <a href="/login" class="back-link">
+        <i class="bi bi-arrow-left"></i> Back to Login
+    </a>
+
+    <!-- ERROR -->
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <!-- FOOTER -->
+    <div class="footer-text">
+        © 2026 Home Network Monitoring System
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Loading effect
+    document.querySelector("form").addEventListener("submit", function() {
+        document.getElementById("submitBtn").innerHTML = 
+            '<span class="spinner-border spinner-border-sm"></span> Verifying...';
+    });
+</script>
+{% endblock %}

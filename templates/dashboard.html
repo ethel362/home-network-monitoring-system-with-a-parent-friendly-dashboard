@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Home Network Monitoring System{% endblock %}
+
+{% block extra_css %}
+<style>
+    .container {
+        max-width: 1200px;
+    }
+
+    .card {
+        border: none;
+        border-radius: 12px;
+    }
+
+    .card-header {
+        font-weight: bold;
+    }
+
+    .status-active {
+        color: #198754;
+        font-weight: bold;
+    }
+
+    .status-blocked {
+        color: #dc3545;
+        font-weight: bold;
+    }
+
+    .device-table td, .device-table th {
+        vertical-align: middle;
+        text-align: center;
+    }
+
+    .btn-sm {
+        margin: 2px;
+    }
+
+    .dashboard-title {
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+
+    body {
+        background: #f4f6f8;
+    }
+
+    body.dark-mode {
+        background: #1a1a1a;
+    }
+
+    body.dark-mode .dashboard-title {
+        color: #e0e0e0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div style="position: fixed; top: 20px; right: 20px; z-index: 9999; width: 300px;">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<div class="container" style="max-width:800px;">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="dashboard-title">📡 Network Monitoring Dashboard</h2>
+        <h5 id="clock" class="text-primary"></h5>
+    </div>
+
+    <!-- STATS CARDS -->
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary shadow">
+                <div class="card-body text-center">
+                    <h6>Total Devices</h6>
+                    <h2>{{ total_devices }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-success shadow">
+                <div class="card-body text-center">
+                    <h6>Active Devices</h6>
+                    <h2>{{ active_devices }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-danger shadow">
+                <div class="card-body text-center">
+                    <h6>Suspicious Devices</h6>
+                    <h2>{{ suspicious_devices }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card text-white bg-dark shadow">
+                <div class="card-body text-center">
+                    <h6>Total Logs</h6>
+                    <h2>{{ total_logs }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DEVICE STATUS CHART -->
+    <div class="card shadow mt-4">
+        <div class="card-header bg-secondary text-white">📊 Device Status Overview</div>
+        <div class="card-body" style="height:220px;">
+            <canvas id="deviceChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="mt-4 d-flex gap-2">
+        <a href="/export_logs" class="btn btn-success">📥 Export Logs</a>
+        <button onclick="toggleDarkMode()" class="btn btn-dark" id="darkModeBtn">
+            🌙 Dark Mode
+        </button>
+        <a href="/logout" class="btn btn-danger">🚪 Logout</a>
+    </div>
+
+    <!-- ADD DEVICE -->
+    <div class="card shadow mt-4">
+        <div class="card-header bg-primary text-white">➕ Add New Device</div>
+        <div class="card-body">
+            <form method="POST" action="/add_device">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-2">
+                    <div class="col-md-9">
+                        <input type="text"
+                               name="device_name"
+                               class="form-control"
+                               placeholder="Enter device name"
+                               required>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-success w-100">Add Device</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DEVICE LIST -->
+    <div class="card shadow mt-4">
+        <div class="card-header bg-info text-white">📶 Connected Devices</div>
+        <div class="card-body p-0">
+            <div class="p-3">
+                <input type="text"
+                       id="searchInput"
+                       class="form-control"
+                       placeholder="🔍 Search devices...">
+            </div>
+            <table class="table table-striped table-hover device-table mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Device</th>
+                        <th>Status</th>
+                        <th>Bandwidth</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in devices %}
+                    <tr>
+                        <td>{{ d.name }}</td>
+                        <td>
+                            {% if d.status == "ACTIVE" %}
+                                <span class="status-active">ACTIVE</span>
+                            {% else %}
+                                <span class="status-blocked">BLOCKED</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ d.bandwidth }} Mbps</td>
+                        <td>
+                            <form method="POST" action="/block_device" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="device_name" value="{{ d.name }}">
+                                <button class="btn btn-danger btn-sm">Block</button>
+                            </form>
+
+                            <form method="POST" action="/unblock_device" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="device_name" value="{{ d.name }}">
+                                <button class="btn btn-success btn-sm">Unblock</button>
+                            </form>
+
+                            <form method="POST" action="/remove_device" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="device_name" value="{{ d.name }}">
+                                <button class="btn btn-dark btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- LOGS -->
+    <div class="card shadow mt-4">
+        <div class="card-header bg-dark text-white">📜 Recent Activity Logs</div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Device</th>
+                        <th>Action</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td>{{ log[0] }}</td>
+                        <td>{{ log[1] }}</td>
+                        <td>{{ log[2] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Auto refresh every 10 seconds -->
+<script>
+setTimeout(() => {
+    location.reload();
+}, 10000);
+</script>
+
+<!-- Device Chart with Dynamic Data -->
+<script>
+window.onload = function () {
+    const ctx = document.getElementById('deviceChart');
+    
+    // Get dynamic data from template variables
+    const activeCount = {{ active_devices }};
+    const suspiciousCount = {{ suspicious_devices }};
+    const blockedCount = {{ total_devices }} - {{ active_devices }};
+    
+    // Handle case where all counts are 0
+    const dataValues = [activeCount, suspiciousCount, blockedCount];
+    const hasData = dataValues.some(val => val > 0);
+    
+    if (hasData) {
+        new Chart(ctx, {
+            type: "pie",
+            data: {
+                labels: ["Active Devices", "Suspicious Devices", "Blocked Devices"],
+                datasets: [{
+                    data: dataValues,
+                    backgroundColor: ["#198754", "#dc3545", "#6c757d"],
+                    borderWidth: 2,
+                    borderColor: "#fff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        // Show empty state message
+        ctx.parentElement.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-muted">No device data available</div>';
+    }
+};
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
